@@ -229,10 +229,10 @@ namespace MySqlManager.Forms
             string refColumn = refCombined.Substring(dot + 1);
 
             string sql =
-                $"SELECT c.*\n" +
-                $"FROM `{table}` c\n" +
-                $"LEFT JOIN `{refTable}` p ON c.`{column}` = p.`{refColumn}`\n" +
-                $"WHERE c.`{column}` IS NOT NULL AND p.`{refColumn}` IS NULL\n" +
+                $"SELECT c.* \n" +
+                $"FROM {_database}.`{table}` AS c \n" +
+                $"LEFT JOIN {_database}.`{refTable}` AS p ON c.`{column}` = p.`{refColumn}` \n" +
+                $"WHERE c.`{column}` IS NOT NULL AND p.`{refColumn}` IS NULL \n" +
                 $"LIMIT 100;";
 
             ShowOrphansRequested?.Invoke(_database, sql, table, column);
