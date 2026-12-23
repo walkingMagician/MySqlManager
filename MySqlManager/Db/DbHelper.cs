@@ -73,4 +73,20 @@ public static class DbHelper
             list.Add(reader.GetString(0));
         return list;
     }
+
+    // проверяет существует ли таблица в текущей бд
+    public static async Task<bool> TableExistsAsync(string database, string table, CancellationToken ct = default)
+    {
+        using var conn = await OpenConnectionAsync(null, ct).ConfigureAwait(false);
+        using var cmd = new MySqlCommand(
+            "SEELCT COUNT(*) FROM informayion_schema.TABLES " +
+            "WHERE TABLE_SCHEMA = @db AND TABLE_NAME = @tbl", conn);
+
+        cmd.Parameters.AddWithValue("@db", database);
+        cmd.Parameters.AddWithValue("@tdl", table);
+        object? result = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+        
+        return result != null && Convert.ToInt64(result) > 0;
+    }
+
 }

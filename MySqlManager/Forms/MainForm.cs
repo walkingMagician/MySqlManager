@@ -290,21 +290,23 @@ namespace MySqlManager.Forms
 
 
         // загрузка данных тб + пагинация
-        private async Task LoadDataAsync(string database, string table, int page = 1, CancellationToken ct = default)
+        private async Task LoadDataAsync(string database, string table, int page = 1, CancellationToken ct = default, bool forceRecount = false)
         {
-            if (database != _currentDb || table != _currentTable)
+            bool tableChanged = database != _currentDb || table != _currentTable;
+
+            if (tableChanged || forceRecount)
             {
-                _currentDb = database;
-                _currentTable = table;
-                _currentPage = 1;
-                page = 1;
-                _orderByCache = null;
+                if (tableChanged)
+                {
+                    _currentDb = database;
+                    _currentTable = table;
+                    _currentPage = 1;
+                    page = 1;
+                    _orderByCache = null;
 
-                _totalRows = 0;
-                _totalPages = 1;
-
-                txtFilter.Text = "";
-                ApplyGridFilter();
+                    txtFilter.Text = "";
+                    ApplyGridFilter();
+                }
 
                 try
                 {
@@ -630,12 +632,44 @@ namespace MySqlManager.Forms
                     MessageBox.Show($"Запрос выполнен.\nЗатронуто строк: {affected}",
                         "OK", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    string upper = sql.TrimStart().ToUpperInvariant();
-                    if (upper.StartsWith("CREATE") || upper.StartsWith("DROP")
-                        || upper.StartsWith("ALTER") || upper.StartsWith("RENAME"))
+
+                    string firstWord = GetFirstWord(sql).ToUpperInvariant();
+
+                    bool isDdl = firstWord == "CREATE" || firstWord == "DROP"
+                              || firstWord == "ALTER" || firstWord == "RENAME"
+                              || firstWord == "TRUNCATE";
+
+                    bool isDml = firstWord == "INSERT" || firstWord == "UPDATE"
+                              || firstWord == "DELETE" || firstWord == "REPLACE"
+                              || firstWord == "LOAD";
+
+                    if (isDdl)
                     {
                         SchemaCache.Clear();
                         await LoadTreeAsync();
+
+                        if (!string.IsNullOrWhiteSpace(_currentDb) && !string.IsNullOrWhiteSpace(_currentTable))
+                        {
+                            bool exists = await DbHelper.TableExistsAsync(_currentDb, _currentTable);
+
+                            if (exists)
+                            {
+                                await LoadStructureAsync(_currentDb, _currentTable);
+                                await LoadDataAsync(_currentDb, _currentTable, _currentPage, forceRecount: true);
+                            }
+                            else
+                            {
+                                ClearAllGrids();
+                                _defaultDatabase = _currentDb;
+                            }
+                        }
+                    }
+                    else if (isDml)
+                    {
+                        if (!string.IsNullOrWhiteSpace(_currentDb) && !string.IsNullOrWhiteSpace(_currentTable))
+                        {
+                            await LoadDataAsync(_currentDb, _currentTable, _currentPage, forceRecount: true);
+                        }
                     }
                 }
 
