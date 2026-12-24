@@ -1943,13 +1943,17 @@ namespace MySqlManager.Forms
             }
         }
 
-        // о приложении
+        // о приложении + html
         private void menuSettingsAbout_Click(object sender, EventArgs e)
         {
+            string? htmlPath = FindAboutHtml();
+
+            if (htmlPath == null)
+            { 
             string text =
                 "MySQL Manager\n" +
                 "Версия 3.2\n\n" +
-                "Логкий менеджер для работы с MySQL: быстрый доступ, дебаг, проверка.\n\n" +
+                "Лёгкий менеджер для работы с MySQL: быстрый доступ, дебаг, проверка.\n\n" +
                 "Возможности:\n" +
                 "• Просмотр структуры таблиц (колонки, типы, PK, FK)\n" +
                 "• Просмотр данных с пагинацией (100 строк/стр.)\n" +
@@ -1973,8 +1977,37 @@ namespace MySqlManager.Forms
 
             MessageBox.Show(text, "О приложении",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = htmlPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                ErrorLog.Write(ex, "menuSettingsAbout_Click");
+                MessageBox.Show($"Не удалось открыть справку:\n{ex.Message}",
+                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
+        // поиск html
+        private static string? FindAboutHtml()
+        {
+            string exeDir = AppContext.BaseDirectory;
+            string nearExe = Path.Combine(exeDir, "About", "about.html");
+            if (File.Exists(nearExe)) return nearExe;
+
+            string localDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MySqlManager");
+            string inLocal = Path.Combine(localDir, "about.html");
+            if (File.Exists(inLocal)) return inLocal;
+
+            return null;
+        }
 
         // закрытие формы остановка всего и возврат в connection форму 
         private void MainForm_FormClosed(object sender, FormClosedEventArgs e)
